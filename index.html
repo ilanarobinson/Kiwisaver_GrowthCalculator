@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KiwiSaver Growth Calculator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink:       #0f1923;
+    --ink-mid:   #4a5568;
+    --ink-soft:  #8896a5;
+    --bg:        #f5f7fa;
+    --surface:   #ffffff;
+    --accent:    #00704a;
+    --accent-lt: #e6f4ef;
+    --warn:      #c0392b;
+    --border:    #dde3ea;
+    --radius:    10px;
+    --mono:      'DM Mono', monospace;
+    --sans:      'Inter', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .page {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* ── Header ── */
+  header {
+    margin-bottom: 2rem;
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 1.25rem;
+  }
+  header .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.35rem;
+  }
+  header h1 {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  header p {
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+    color: var(--ink-mid);
+  }
+
+  /* ── Layout ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (max-width: 700px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  /* ── Panels ── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .panel-head {
+    padding: 0.75rem 1.1rem;
+    background: var(--ink);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .panel-body { padding: 1.1rem; }
+
+  /* ── Form fields ── */
+  .field { margin-bottom: 1rem; }
+  .field:last-child { margin-bottom: 0; }
+
+  label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--ink-mid);
+    margin-bottom: 0.35rem;
+  }
+
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .input-wrap:focus-within { border-color: var(--accent); }
+
+  .prefix, .suffix {
+    padding: 0 0.65rem;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    background: #f8f9fb;
+    border-right: 1.5px solid var(--border);
+    height: 38px;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .suffix { border-right: none; border-left: 1.5px solid var(--border); }
+
+  input[type="number"] {
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 0 0.75rem;
+    height: 38px;
+    font-family: var(--mono);
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--ink);
+    background: transparent;
+    width: 100%;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .hint {
+    font-size: 0.73rem;
+    color: var(--ink-soft);
+    margin-top: 0.3rem;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1rem 0;
+  }
+
+  /* ── Results ── */
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .stat {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--border);
+  }
+  .stat.highlight {
+    background: var(--accent-lt);
+    border-color: #a8d5c2;
+    grid-column: span 2;
+  }
+  .stat-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.3rem;
+  }
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 1.3rem;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .stat.highlight .stat-value {
+    font-size: 1.65rem;
+    color: var(--accent);
+  }
+  .stat-sub {
+    font-size: 0.71rem;
+    color: var(--ink-soft);
+    margin-top: 0.2rem;
+  }
+
+  /* ── Chart ── */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 240px;
+    margin-bottom: 0.75rem;
+  }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: 0.76rem;
+    color: var(--ink-mid);
+    margin-bottom: 1rem;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ── Table ── */
+  .table-wrap {
+    overflow-x: auto;
+    margin-top: 1rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+  th {
+    text-align: right;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+  }
+  th:first-child { text-align: left; }
+  td {
+    text-align: right;
+    padding: 0.45rem 0.75rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--ink);
+    border-bottom: 1px solid var(--border);
+  }
+  td:first-child { text-align: left; font-family: var(--sans); font-weight: 500; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafbfc; }
+  .growth-positive { color: var(--accent); }
+
+  /* ── Disclaimer ── */
+  .disclaimer {
+    margin-top: 1.5rem;
+    padding: 0.85rem 1rem;
+    background: #fffbf0;
+    border: 1px solid #ffe08a;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    color: #6b5900;
+    line-height: 1.6;
+  }
+  .disclaimer strong { font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <p class="eyebrow">New Zealand</p>
+    <h1>KiwiSaver Growth Calculator</h1>
+    <p>Project your balance at retirement based on your contributions, government MTC, and expected returns.</p>
+  </header>
+
+  <div class="layout">
+
+    <!-- ── Inputs ── -->
+    <div>
+      <div class="panel">
+        <div class="panel-head">Your details</div>
+        <div class="panel-body">
+
+          <div class="field">
+            <label for="currentAge">Current age</label>
+            <div class="input-wrap">
+              <input type="number" id="currentAge" value="28.5" min="18" max="64" step="0.5">
+              <span class="suffix">yrs</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="retireAge">Retirement age</label>
+            <div class="input-wrap">
+              <input type="number" id="retireAge" value="65" min="18" max="80" step="1">
+              <span class="suffix">yrs</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="contrib">Fortnightly contribution</label>
+            <div class="input-wrap">
+              <span class="prefix">$</span>
+              <input type="number" id="contrib" value="150" min="0" max="10000" step="10">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="employerContrib">Employer contribution (% of gross salary)</label>
+            <div class="input-wrap">
+              <input type="number" id="employerContrib" value="0" min="0" max="20" step="0.5">
+              <span class="suffix">%</span>
+            </div>
+            <p class="hint">Optional. Minimum is 3% if employed. Set 0 to exclude.</p>
+          </div>
+
+          <div class="field">
+            <label for="grossSalary">Annual gross salary</label>
+            <div class="input-wrap">
+              <span class="prefix">$</span>
+              <input type="number" id="grossSalary" value="0" min="0" step="1000">
+            </div>
+            <p class="hint">Required only if using employer contributions above.</p>
+          </div>
+
+          <div class="field">
+            <label for="existingBalance">Existing KiwiSaver balance</label>
+            <div class="input-wrap">
+              <span class="prefix">$</span>
+              <input type="number" id="existingBalance" value="0" min="0" step="500">
+            </div>
+          </div>
+
+          <hr class="divider">
+
+          <div class="field">
+            <label for="annualReturn">Expected annual return</label>
+            <div class="input-wrap">
+              <input type="number" id="annualReturn" value="9" min="0" max="25" step="0.5">
+              <span class="suffix">% p.a.</span>
+            </div>
+            <p class="hint">Kernel High Growth: ~9% estimated long-run return.</p>
+          </div>
+
+          <hr class="divider">
+
+          <div class="field">
+            <label for="mtcAmount">Govt MTC (annual max)</label>
+            <div class="input-wrap">
+              <span class="prefix">$</span>
+              <input type="number" id="mtcAmount" value="260.72" min="0" step="0.01">
+            </div>
+            <p class="hint">$260.72/yr from 1 July 2025 (IRD).</p>
+          </div>
+
+
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Results ── -->
+    <div>
+      <div class="panel">
+        <div class="panel-head">Projected balance</div>
+        <div class="panel-body">
+
+          <div class="results-grid">
+            <div class="stat highlight">
+              <div class="stat-label">Balance at retirement</div>
+              <div class="stat-value" id="r-total">—</div>
+              <div class="stat-sub" id="r-years-label">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Your contributions</div>
+              <div class="stat-value" id="r-contrib">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Investment growth</div>
+              <div class="stat-value growth-positive" id="r-growth">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Govt MTC (total)</div>
+              <div class="stat-value" id="r-mtc">—</div>
+              <div class="stat-sub" id="r-mtc-sub">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Employer contributions</div>
+              <div class="stat-value" id="r-employer">—</div>
+            </div>
+          </div>
+
+          <div class="legend">
+            <div class="legend-item"><span class="legend-dot" style="background:#00704a"></span>Total balance</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#4a5568;opacity:0.5;border:1px dashed #4a5568"></span>Contributions only</div>
+          </div>
+
+          <div class="chart-wrap">
+            <canvas id="chart" role="img" aria-label="KiwiSaver projected balance growth chart to retirement"></canvas>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:1.5rem;">
+        <div class="panel-head">Year by year</div>
+        <div class="table-wrap">
+          <table id="yearly-table">
+            <thead>
+              <tr>
+                <th>Age</th>
+                <th>Annual input</th>
+                <th>Govt MTC</th>
+                <th>Employer</th>
+                <th>Balance</th>
+                <th>Growth</th>
+              </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="disclaimer">
+    <strong>For illustration only.</strong> This calculator provides estimates based on assumed constant returns and does not account for tax, fund fees, inflation, changes in contribution rates, or future changes to government policy. Returns are not guaranteed. KiwiSaver balances are locked in until age 65 (with limited exceptions). Consider speaking with a registered financial adviser for personalised advice.
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function fmt(n) {
+  if (isNaN(n) || n === null) return '—';
+  if (Math.abs(n) >= 1e6) return '$' + (n / 1e6).toFixed(3).replace(/\.?0+$/, '') + 'M';
+  return '$' + Math.round(n).toLocaleString('en-NZ');
+}
+
+let chartInstance = null;
+
+function calculate() {
+  const currentAge     = parseFloat($('currentAge').value)     || 0;
+  const retireAge      = parseFloat($('retireAge').value)      || 65;
+  const contrib        = parseFloat($('contrib').value)        || 0;
+  const employerPct    = parseFloat($('employerContrib').value)|| 0;
+  const grossSalary    = parseFloat($('grossSalary').value)    || 0;
+  const existingBal    = parseFloat($('existingBalance').value)|| 0;
+  const annualReturn   = parseFloat($('annualReturn').value)   || 0;
+  const mtcMax         = parseFloat($('mtcAmount').value)      || 0;
+  const mtcThreshold   = 521.43;
+
+  const years          = Math.max(0, retireAge - currentAge);
+  const annualContrib  = contrib * 26;
+  const annualEmployer = (employerPct / 100) * grossSalary;
+  const mtcAnnual      = annualContrib >= mtcThreshold ? mtcMax : annualContrib * 0.5;
+
+  const fortnightlyRate   = (annualReturn / 100) / 26;
+  const numPeriods        = Math.round(years * 26);
+
+  // FV of regular fortnightly contributions (personal + MTC + employer spread fortnightly)
+  const totalFortnightly  = contrib + (mtcAnnual / 26) + (annualEmployer / 26);
+  let fv;
+  if (fortnightlyRate === 0) {
+    fv = existingBal + totalFortnightly * numPeriods;
+  } else {
+    fv = existingBal * Math.pow(1 + fortnightlyRate, numPeriods)
+       + totalFortnightly * ((Math.pow(1 + fortnightlyRate, numPeriods) - 1) / fortnightlyRate);
+  }
+
+  const totalPersonal  = contrib * numPeriods;
+  const totalMtc       = mtcAnnual * years;
+  const totalEmployer  = annualEmployer * years;
+  const totalIn        = existingBal + totalPersonal + totalMtc + totalEmployer;
+  const growth         = fv - totalIn;
+
+  // Update stat cards
+  $('r-total').textContent   = fmt(fv);
+  $('r-contrib').textContent = fmt(totalPersonal);
+  $('r-growth').textContent  = fmt(growth);
+  $('r-mtc').textContent     = fmt(totalMtc);
+  $('r-mtc-sub').textContent = '$' + mtcAnnual.toFixed(2) + '/yr received';
+  $('r-employer').textContent= fmt(totalEmployer);
+  $('r-years-label').textContent = years.toFixed(1) + ' years at ' + annualReturn + '% p.a.';
+
+  // Build chart + table data — yearly
+  const labels    = [];
+  const balances  = [];
+  const contribs  = [];
+  const tableRows = [];
+
+  let bal = existingBal;
+  for (let y = 0; y <= Math.ceil(years); y++) {
+    const age = currentAge + y;
+    if (age > retireAge + 0.01) break;
+
+    labels.push('Age ' + (Math.round(age * 2) / 2));
+    balances.push(Math.round(bal));
+
+    // Contributions-only line (no employer, no MTC, no growth on existing)
+    let cBal;
+    const n = Math.round(y * 26);
+    if (fortnightlyRate === 0) {
+      cBal = existingBal + contrib * n;
+    } else {
+      cBal = existingBal * Math.pow(1 + fortnightlyRate, n)
+           + contrib * ((Math.pow(1 + fortnightlyRate, n) - 1) / fortnightlyRate);
+    }
+    contribs.push(Math.round(cBal));
+
+    if (y > 0) {
+      const prevBal = balances[balances.length - 2];
+      const annualInput = annualContrib + mtcAnnual + annualEmployer;
+      const yr = Math.min(1, retireAge - (age - 1));
+      const periodsThisYear = Math.round(yr * 26);
+      const newBal = prevBal * Math.pow(1 + fortnightlyRate, periodsThisYear)
+                   + totalFortnightly * ((Math.pow(1 + fortnightlyRate, periodsThisYear) - 1) / fortnightlyRate);
+      const growthThisYear = newBal - prevBal - annualInput * yr;
+
+      tableRows.push({
+        age: age.toFixed(1),
+        input: fmt(annualContrib * yr),
+        mtc: fmt(mtcAnnual * yr),
+        employer: fmt(annualEmployer * yr),
+        balance: fmt(bal),
+        growth: fmt(Math.max(0, growthThisYear))
+      });
+    }
+
+    if (y < Math.ceil(years)) {
+      const periodsStep = Math.round(Math.min(1, retireAge - age) * 26);
+      if (fortnightlyRate === 0) {
+        bal = bal + totalFortnightly * periodsStep;
+      } else {
+        bal = bal * Math.pow(1 + fortnightlyRate, periodsStep)
+            + totalFortnightly * ((Math.pow(1 + fortnightlyRate, periodsStep) - 1) / fortnightlyRate);
+      }
+    }
+  }
+
+  // Render chart
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart($('chart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Total balance',
+          data: balances,
+          borderColor: '#00704a',
+          backgroundColor: 'rgba(0,112,74,0.08)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 0,
+          borderWidth: 2.5
+        },
+        {
+          label: 'Contributions only',
+          data: contribs,
+          borderColor: '#8896a5',
+          backgroundColor: 'transparent',
+          fill: false,
+          tension: 0.3,
+          pointRadius: 0,
+          borderWidth: 1.5,
+          borderDash: [5, 4]
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { label: ctx => ctx.dataset.label + ': ' + fmt(ctx.parsed.y) }
+      }},
+      scales: {
+        y: {
+          ticks: {
+            callback: v => v >= 1e6 ? '$' + (v/1e6).toFixed(1) + 'M' : '$' + (v/1000).toFixed(0) + 'k',
+            color: '#8896a5', font: { size: 11 }
+          },
+          grid: { color: 'rgba(0,0,0,0.06)' }
+        },
+        x: {
+          ticks: { maxTicksLimit: 8, autoSkip: true, color: '#8896a5', font: { size: 11 } },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+
+  // Render table
+  const tbody = $('table-body');
+  tbody.innerHTML = tableRows.map(r => `
+    <tr>
+      <td>${r.age}</td>
+      <td>${r.input}</td>
+      <td>${r.mtc}</td>
+      <td>${r.employer}</td>
+      <td>${r.balance}</td>
+      <td class="growth-positive">${r.growth}</td>
+    </tr>`).join('');
+}
+
+// Attach listeners
+['currentAge','retireAge','contrib','employerContrib','grossSalary',
+ 'existingBalance','annualReturn','mtcAmount'].forEach(id => {
+  $(id).addEventListener('input', calculate);
+});
+
+calculate();
+</script>
+</body>
+</html>
