@@ -510,15 +510,9 @@ function calculate() {
     labels.push('Age ' + (Math.round(age * 2) / 2));
     balances.push(Math.round(bal));
 
-    // Contributions-only line (no employer, no MTC, no growth on existing)
-    let cBal;
+    // Contributions-only line — raw money in, no growth applied
     const n = Math.round(y * 26);
-    if (fortnightlyRate === 0) {
-      cBal = existingBal + contrib * n;
-    } else {
-      cBal = existingBal * Math.pow(1 + fortnightlyRate, n)
-           + contrib * ((Math.pow(1 + fortnightlyRate, n) - 1) / fortnightlyRate);
-    }
+    const cBal = existingBal + (contrib * n) + (mtcAnnual / 26 * n) + (annualEmployer / 26 * n);
     contribs.push(Math.round(cBal));
 
     if (y > 0) {
